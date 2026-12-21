@@ -386,7 +386,7 @@ class CreateJSTimelineParser:
 
     def _parse(self : CreateJSTimelineParser) -> None:
         # parse sub-rectangles, i.e. bitmaps
-        bitmap_re = re.compile(r"\(a\.(\w+)=function\(\)\{this\.sourceRect=new c\.Rectangle\((\d+),(\d+),(\d+),(\d+)\),this\.initialize\(b\.\w+\)\}\)\.prototype=(?:[a-z]|lib)=new c\.Bitmap")
+        bitmap_re = re.compile(r"\(a\.(\w+)=function\(\)\{this\.sourceRect=new c\.Rectangle\((\d+),(\d+),(\d+),(\d+)\)[,;]this\.initialize\(b\.\w+\)\}\)\.prototype=(?:[a-z]|lib)=new c\.Bitmap")
         for match in bitmap_re.finditer(self.js_data):
             name, x, y, w, h = match.groups()
             self.symbols[name] = Symbol(name=name, type="Bitmap", source_rect=[int(x), int(y), int(w), int(h)])
@@ -1235,7 +1235,7 @@ class LayoutArtifactVeryCompact(LayoutArtifactCompact):
 
 # Main class
 class Mizatube:
-    VERSION : str = "1.11"
+    VERSION : str = "1.12"
     BOOKMARK_VERSION : int = 3
     ANY_CHARACTER = {
         "3020072000", # Young cat

@@ -356,7 +356,7 @@
 },
 "nm250": {
 "id": "8105243",
-"background": "f088_2",
+"background": "common_085",
 "icon": "8105243"
 },
 "exo sagi": {
@@ -416,8 +416,8 @@
 },
 "papa": {
 "id": "9102903",
-"background": "common_019",
-"icon": "9102903"
+"background": "common_095",
+"icon": "9103593"
 },
 "zamalvoch": {
 "id": "9103503",
