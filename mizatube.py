@@ -2740,6 +2740,7 @@ class Mizatube:
         #         sk_name : str = weapon_data[key]["name"]
         #         if sk_name == english_name or sk_name == japanese_name:
         #             weapon_data[key]["overwrite_image"] = icon_path
+        pass
 
     async def draw_weapon(self : Mizatube, img : IMG, party : dict) -> None:
         # Select layout
