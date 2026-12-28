@@ -1235,7 +1235,7 @@ class LayoutArtifactVeryCompact(LayoutArtifactCompact):
 
 # Main class
 class Mizatube:
-    VERSION : str = "1.12"
+    VERSION : str = "1.13"
     BOOKMARK_VERSION : int = 3
     ANY_CHARACTER = {
         "3020072000", # Young cat
@@ -2730,44 +2730,16 @@ class Mizatube:
             await self.draw_individual_summon(img, "s", {"param":None}, layout.support_position, layout.support_size, layout)
 
     def overwrite_weapon_skill(self : Mizatube, weapon_data : dict) -> None:
-        for i in range(3):
-            key : str = f"skill{i + 1}"
-            if weapon_data[key] is not None:
-                sk_name : str = weapon_data[key]["name"]
-                match sk_name:
-                    case "Cunning Temptation"|"狡知の誘惑": # temptation chain
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/14014.jpg"
-                    case "Forbidden Fruit"|"禁忌の果実": # forbiddance chain
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/14015.jpg"
-                    case "Wicked Conduct"|"邪悪と罪": # depravity chain
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/14016.jpg"
-                    case "Deceitful Fallacy"|"虚偽と詐術": # falsehood chain
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/14017.jpg"
-                    case "Fulgor Fortis"|"フルゴル・フォルティス": # gauph ena
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/17001.jpg"
-                    case "Fulgor Sanatio"|"フルゴル・サーナーティオ": # gauph dio
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/17002.jpg"
-                    case "Fulgor Impetus"|"フルゴル・インペトゥス": # gauph tria
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/17003.jpg"
-                    case "Fulgor Elatio"|"フルゴル・エーラーティオ": # gauph tessera
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/17004.jpg"
-                    case "Strife's Godstrike I"|"Strife's Godstrike II"|"闘争の神撃I"|"闘争の神撃II": # oblivion anklet
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/19001.jpg"
-                    case "Strife's Godflair I"|"Strife's Godflair II"|"闘争の神技I"|"闘争の神技II": # ascendance anklet
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/19002.jpg"
-                    case "Strife's Godheart I"|"Strife's Godheart II"|"闘争の神奥I"|"闘争の神奥II": # maximality anklet
-                        weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/19003.jpg"
-                    case _:
-                        if sk_name.endswith(("Progression III", "の進境")): # progression chain
-                            weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/14004.jpg"
-                        elif sk_name.endswith(("Ruination", "の極破")): # extremity pendulum
-                            weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/14005.jpg"
-                        elif sk_name.endswith(("Honing", "の極技")): # sagacity pendulum
-                            weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/14006.jpg"
-                        elif sk_name.endswith(("Fathoms", "の極奥")): # supremacy pendulum
-                            weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/14007.jpg"
-                        elif sk_name.endswith(("Magnitude", "の威烈")): # oblivion teluma
-                            weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/15009.jpg"
+        # Keeping the function but it's unused now
+        # since they added icons for key skills
+        # If ever needed in the future,
+        # function code should be something like:
+        # for i in range(3):
+        #     key : str = f"skill{i + 1}"
+        #     if weapon_data[key] is not None:
+        #         sk_name : str = weapon_data[key]["name"]
+        #         if sk_name == english_name or sk_name == japanese_name:
+        #             weapon_data[key]["overwrite_image"] = icon_path
 
     async def draw_weapon(self : Mizatube, img : IMG, party : dict) -> None:
         # Select layout
