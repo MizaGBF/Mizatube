@@ -720,6 +720,7 @@ class LayoutPartyBase():
     arousal_icon_size : V
     portrait_icon_offset : V
     portrait_size : V
+    assist_size : V
     plus_offset : V
     ring_size : V
     ring_offset : V
@@ -789,6 +790,7 @@ class LayoutPartyNormal(LayoutPartyBase):
         self.arousal_icon_size = V(60, 60)
         self.portrait_icon_offset = V(1, 1)
         self.portrait_size = V(140, 140)
+        self.assist_size = V(70, 70)
         self.plus_offset = V(10, self.portrait_size.y - 35)
         self.ring_size = V(60, 60)
         self.ring_offset = V(self.portrait_size.x - self.ring_size.x, 0)
@@ -814,6 +816,7 @@ class LayoutPartyUnlimited(LayoutPartyNormal):
             (self.origin + V(18, 25 + 140), 5, "text_sub"),
         ]
         self.portrait_size = V(120, 120)
+        self.assist_size = V(50, 50)
         self.star_icon_size = V(40, 40)
         self.arousal_icon_size = V(50, 50)
         self.plus_offset = V(10, self.portrait_size.y - 35)
@@ -839,6 +842,7 @@ class LayoutPartyBabyl(LayoutPartyUnlimited):
             (self.origin + V(18, 25 + 100 + 30), 4, "text_sub"),
         ]
         self.portrait_size = V(100, 100)
+        self.assist_size = V(50, 50)
         self.star_icon_size = V(40, 40)
         self.arousal_icon_size = V(40, 40)
         self.plus_offset = V(10, self.portrait_size.y - 35)
@@ -2399,7 +2403,123 @@ class Mizatube:
             json.dump(data, outfile)
         print(f"Artifact saved to {data['id']}.json")
 
-    async def draw_party(self : Mizatube, img : IMG, party : dict) -> None:
+    async def draw_party_main_character(
+        self : Mizatube,
+        img : IMG, party : dict,
+        layout : LayoutPartyBase, position : V, text : str
+    ) -> None:
+        name = party["deck"]["pc"]["job"]["master"]["name"]
+        # Draw MC
+        mc_file : str = await self.find_mc_file(
+            party["deck"]["pc"]["job"]["master"]["id"],
+            party["deck"]["pc"]["param"]["image"]
+        )
+        img.paste(
+            (await self.fetch(f"assets_en/img/sp/assets/leader/s/{mc_file}.jpg")).resize(layout.portrait_size),
+            position
+        )
+        img.paste_transparency(
+            (await self.fetch(f"assets_en/img/sp/ui/icon/job/{party["deck"]["pc"]["job"]["master"]["id"]}.png")).resize(layout.job_icon_size),
+            position + layout.portrait_icon_offset
+        )
+        if party["deck"]["pc"]["job"]["param"]["perfection_proof_level"] == 6:
+            img.paste_transparency(
+                (await self.fetch("assets_en/img/sp/ui/icon/job/ico_perfection.png")).resize(layout.job_icon_size),
+                position + layout.portrait_icon_offset + V(0, layout.job_icon_size.y,)
+            )
+        await self.draw_party_character_name(img, name, layout, position, text)
+
+    async def draw_party_single_character(
+        self : Mizatube,
+        img : IMG, party : dict, chara_data : dict,
+        layout : LayoutPartyBase, position : V,
+        text : str, is_page_2 : bool
+    ) -> None:
+        if chara_data.get("master", None) is None:
+            img.paste(
+                (await self.fetch("assets_en/img/sp/tower/assets/npc/s/3999999999.jpg")).resize(layout.portrait_size),
+                position
+            )
+            return
+        name = chara_data["master"]["short_name"]
+        chara_file : str
+        star_file : str
+        chara_file, star_file = self.find_chara_file(
+            chara_data["master"]["id"],
+            chara_data["param"]["level"],
+            chara_data["param"]["evolution"],
+            chara_data["param"]["style"],
+            party["deck"]["pc"]["param"]["attribute"]
+        )
+        img.paste(
+            (await self.fetch(f"assets_en/img/sp/assets/npc/s/{chara_file}.jpg")).resize(layout.portrait_size),
+            position
+        )
+        img.paste_transparency(
+            (await self.fetch(f"file:assets/{star_file}.png")).resize(layout.star_icon_size),
+            position + layout.portrait_icon_offset
+        )
+        # ring
+        if chara_data["param"]["has_npcaugment_constant"]:
+            img.paste_transparency(
+                (await self.fetch("assets_en/img/sp/ui/icon/augment2/icon_augment2_l.png")).resize(layout.ring_size),
+                position + layout.ring_offset
+            )
+        # assist summon
+        # NOTE: True is placeholder, assist check should be here
+        if not is_page_2 or True:
+            # awakening
+            if chara_data["param"]["npc_arousal_form"] is not None:
+                img.paste_transparency(
+                    (await self.fetch(f"assets_en/img/sp/ui/icon/npc_arousal_form/form_{chara_data["param"]["npc_arousal_form"]}.png")).resize(layout.arousal_icon_size),
+                    position + layout.portrait_size - layout.arousal_icon_size
+                )
+            # plus marks
+            if chara_data["param"]["quality"] != "0":
+                img.text(
+                    position + layout.plus_offset,
+                    f"+{chara_data["param"]["quality"]}",
+                    fill=self.PLUS_COLOR,
+                    font=self.font[2],
+                    stroke_width=6,
+                    stroke_fill=self.BLACK
+                )
+        else:
+            # assist summon
+            # NOTE: Test code ID set to Wind Rabbit
+            img.paste(
+                (await self.fetch(f"assets_en/img/sp/assets/summon/s/{2010001000}.jpg")).resize(layout.assist_size),
+                position + V(0, layout.portrait_size.y - layout.assist_size.y)
+            )
+            # NOTE: Add summon plus marks if it matters
+                
+        await self.draw_party_character_name(img, name, layout, position, text)
+
+    async def draw_party_character_name(
+        self : Mizatube,
+        img : IMG, name : str, layout : LayoutPartyBase,
+        position : V, text : str
+    ) -> None:
+        if layout.show_name:
+            img.paste(
+                (await self.fetch("file:assets/bg_text.png")).ninepatch(layout.name_box_size, 1),
+                position + V(0, layout.portrait_size.y)
+            )
+            if len(name) > layout.name_character_limit:
+                name = name[:layout.name_character_limit] + "..."
+            img.text(
+                position + V(0, layout.portrait_size.y) + layout.name_offset,
+                name,
+                fill=self.WHITE,
+                font=self.font[1]
+            )
+        if text != "":
+            img.paste_transparency(
+                (await self.fetch(f"file:assets/{text}.png")),
+                position + layout.group_text_offset
+            )
+
+    async def draw_party_base(self : Mizatube, img : IMG, party : dict) -> None:
         # Select layout
         layout : LayoutPartyBase
         if self.is_babyl_data(party["deck"]["npc"]):
@@ -2429,100 +2549,29 @@ class Mizatube:
                 ),
                 position - layout.box_margin
             )
+    
+    async def draw_party(
+        self : Mizatube, img : IMG,
+        party : dict, is_page_2 : bool = False
+    ) -> None:
+        # Select layout
+        layout : LayoutPartyBase
+        if self.is_babyl_data(party["deck"]["npc"]):
+            layout = LayoutPartyBabyl()
+        elif len(party["deck"]["npc"]) > 5:
+            layout = LayoutPartyUnlimited()
+        else:
+            layout = LayoutPartyNormal()
         # Draw portraits
         for (i, position, text) in layout.groups():
             if i == 0:
-                name = party["deck"]["pc"]["job"]["master"]["name"]
-                # Draw MC
-                mc_file : str = await self.find_mc_file(
-                    party["deck"]["pc"]["job"]["master"]["id"],
-                    party["deck"]["pc"]["param"]["image"]
-                )
-                img.paste(
-                    (await self.fetch(f"assets_en/img/sp/assets/leader/s/{mc_file}.jpg")).resize(layout.portrait_size),
-                    position
-                )
-                img.paste_transparency(
-                    (await self.fetch(f"assets_en/img/sp/ui/icon/job/{party["deck"]["pc"]["job"]["master"]["id"]}.png")).resize(layout.job_icon_size),
-                    position + layout.portrait_icon_offset
-                )
-                if party["deck"]["pc"]["job"]["param"]["perfection_proof_level"] == 6:
-                    img.paste_transparency(
-                        (await self.fetch("assets_en/img/sp/ui/icon/job/ico_perfection.png")).resize(layout.job_icon_size),
-                        position + layout.portrait_icon_offset + V(0, layout.job_icon_size.y,)
-                    )
-                
+                await self.draw_party_main_character(img, party, layout, position, text)
             else:
-                # Draw character
                 if layout.is_babyl:
                     chara_data : dict = party["deck"]["npc"][str(1 + i // 4)][str(1 + i % 4)]
                 else:
                     chara_data : dict = party["deck"]["npc"][str(i)]
-                if chara_data.get("master", None) is None:
-                    img.paste(
-                        (await self.fetch("assets_en/img/sp/tower/assets/npc/s/3999999999.jpg")).resize(layout.portrait_size),
-                        position
-                    )
-                    continue
-                
-                name = chara_data["master"]["short_name"]
-                chara_file : str
-                star_file : str
-                chara_file, star_file = self.find_chara_file(
-                    chara_data["master"]["id"],
-                    chara_data["param"]["level"],
-                    chara_data["param"]["evolution"],
-                    chara_data["param"]["style"],
-                    party["deck"]["pc"]["param"]["attribute"]
-                )
-                img.paste(
-                    (await self.fetch(f"assets_en/img/sp/assets/npc/s/{chara_file}.jpg")).resize(layout.portrait_size),
-                    position
-                )
-                img.paste_transparency(
-                    (await self.fetch(f"file:assets/{star_file}.png")).resize(layout.star_icon_size),
-                    position + layout.portrait_icon_offset
-                )
-                # awakening
-                if chara_data["param"]["npc_arousal_form"] is not None:
-                    img.paste_transparency(
-                        (await self.fetch(f"assets_en/img/sp/ui/icon/npc_arousal_form/form_{chara_data["param"]["npc_arousal_form"]}.png")).resize(layout.arousal_icon_size),
-                        position + layout.portrait_size - layout.arousal_icon_size
-                    )
-                # plus marks
-                if chara_data["param"]["quality"] != "0":
-                    img.text(
-                        position + layout.plus_offset,
-                        f"+{chara_data["param"]["quality"]}",
-                        fill=self.PLUS_COLOR,
-                        font=self.font[2],
-                        stroke_width=6,
-                        stroke_fill=self.BLACK
-                    )
-                # ring
-                if chara_data["param"]["has_npcaugment_constant"]:
-                    img.paste_transparency(
-                        (await self.fetch("assets_en/img/sp/ui/icon/augment2/icon_augment2_l.png")).resize(layout.ring_size),
-                        position + layout.ring_offset
-                    )
-            if layout.show_name:
-                img.paste(
-                    (await self.fetch("file:assets/bg_text.png")).ninepatch(layout.name_box_size, 1),
-                    position + V(0, layout.portrait_size.y)
-                )
-                if len(name) > layout.name_character_limit:
-                    name = name[:layout.name_character_limit] + "..."
-                img.text(
-                    position + V(0, layout.portrait_size.y) + layout.name_offset,
-                    name,
-                    fill=self.WHITE,
-                    font=self.font[1]
-                )
-            if text != "":
-                img.paste_transparency(
-                    (await self.fetch(f"file:assets/{text}.png")),
-                    position + layout.group_text_offset
-                )
+                await self.draw_party_single_character(img, party, chara_data, layout, position, text, is_page_2)
         img.paste_transparency(
             (await self.fetch("file:assets/bg_subskill.png")).resize(layout.skill_size),
             layout.skill_offset
@@ -3398,6 +3447,7 @@ class Mizatube:
 
     async def make_page1(self : Mizatube, img : IMG, party : dict) -> tuple[bool, Any]:
         try:
+            await self.draw_party(img, party, False)
             await self.draw_summon(img, party)
             await self.draw_weapon(img, party)
             img.save("output_page1.png", self.args["dry"])
@@ -3407,6 +3457,7 @@ class Mizatube:
 
     async def make_page2(self : Mizatube, img : IMG, party : dict) -> tuple[bool, Any]:
         try:
+            await self.draw_party(img, party, True)
             await self.draw_estimate(img, party)
             await self.draw_modifiers(img, party)
             img.save("output_page2.png", self.args["dry"])
@@ -3524,7 +3575,7 @@ class Mizatube:
             tasks.append(tg.create_task(self.make_artifact(data["party"])))
             # Top party is used on 2 pages, so we generate it first here
             img : IMG = IMG.new_canvas()
-            await self.draw_party(img, data["party"])
+            await self.draw_party_base(img, data["party"])
             tasks.append(tg.create_task(self.make_page1(img, data["party"])))
             tasks.append(tg.create_task(self.make_page2(img.copy(), data["party"])))
         end : float = time.time()
