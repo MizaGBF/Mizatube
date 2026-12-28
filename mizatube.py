@@ -2779,17 +2779,12 @@ class Mizatube:
             await self.draw_individual_summon(img, "s", {"param":None}, layout.support_position, layout.support_size, layout)
 
     def overwrite_weapon_skill(self : Mizatube, weapon_data : dict) -> None:
-        # Keeping the function but it's unused now
-        # since they added icons for key skills
-        # If ever needed in the future,
-        # function code should be something like:
-        # for i in range(3):
-        #     key : str = f"skill{i + 1}"
-        #     if weapon_data[key] is not None:
-        #         sk_name : str = weapon_data[key]["name"]
-        #         if sk_name == english_name or sk_name == japanese_name:
-        #             weapon_data[key]["overwrite_image"] = icon_path
-        pass
+        for i in range(3):
+            key : str = f"skill{i + 1}"
+            if weapon_data[key] is not None:
+                sk_name : str = weapon_data[key]["name"]
+                if sk_name.endswith(("Magnitude", "の威烈")): # oblivion teluma
+                    weapon_data[key]["overwrite_image"] = "assets_en/img/sp/assets/item/skillplus/s/15009.jpg"
 
     async def draw_weapon(self : Mizatube, img : IMG, party : dict) -> None:
         # Select layout
